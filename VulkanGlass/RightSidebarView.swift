@@ -72,7 +72,7 @@ struct RightSidebarView: View {
                     ForEach(linked) { note in
                         Button(note.title) { Task { await model.openTab(path: note.path) } }
                             .buttonStyle(.plain)
-                            .foregroundStyle(VGTheme.textAccent)
+                            .foregroundStyle(VGTheme.textAccent(dark: model.dark))
                             .padding(.top, 6)
                     }
                 }
@@ -114,7 +114,7 @@ struct RightSidebarView: View {
                             .padding(.horizontal, 8)
                             .padding(.vertical, 2)
                             .background(VGTheme.accent.opacity(0.22))
-                            .foregroundStyle(VGTheme.textAccent)
+                            .foregroundStyle(VGTheme.textAccent(dark: model.dark))
                             .clipShape(Capsule())
                         Spacer()
                         Text("\(counts[tag] ?? 0)").foregroundStyle(VGTheme.textFaint(dark: model.dark))

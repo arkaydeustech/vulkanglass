@@ -5,6 +5,7 @@ colors:
   lagoon-teal: "#14B8A6"
   lagoon-teal-bright: "#2ED4BF"
   lagoon-teal-deep: "#0D9487"
+  lagoon-teal-text-light: "#0B665E"
   drop-target-blue: "#3B82F5"
   editor-ground-dark: "#1E1E1E"
   chrome-ground-dark: "#161616"
@@ -165,10 +166,16 @@ A neutral grey glass in three tonal steps, carrying a single saturated teal ink.
   opacity), the focused tab's 2pt underline, the active file-tree row's 2pt leading bar, the editor
   caret and selection (28%), the active graph node, blockquote bars, prominent buttons (as the
   tint of `.borderedProminent`), and the Tip callout.
-- **Lagoon Teal Bright** (`lagoon-teal-bright`): teal used as *text* or *glyph*. Wiki links,
-  inline tags, active ribbon and title-bar icons, status messages, and the split-line glow.
-- **Lagoon Teal Deep** (`lagoon-teal-deep`): the shaded face of the logo gem and the text of small
-  teal chips (the history "Latest" badge).
+- **Lagoon Teal Bright** (`lagoon-teal-bright`): teal used as *text* or *glyph* in Dark. Wiki
+  links, markdown links, inline tags, footnote markers, active ribbon and title-bar icons, and
+  status messages. In both appearances it is also artwork: the logo gem's lit top facet and the
+  split-line glow.
+- **Lagoon Teal Text Light** (`lagoon-teal-text-light`): the same text and glyph roles in Light,
+  plus the Tip callout title and the history "Latest" badge. It is 6.8:1 on the editor ground,
+  6.1:1 on the chrome ground and 5.7:1 on the ribbon ground, and stays at 4.8:1 or more on a 22%
+  Lagoon Teal tag tint over any of them. `VGTheme.textAccent(dark:)` picks between the two.
+- **Lagoon Teal Deep** (`lagoon-teal-deep`): the shaded face of the logo gem and, in Dark, the text
+  of small teal chips (the history "Latest" badge).
 
 ### Secondary
 - **Drop Target Blue** (`drop-target-blue`): used only to preview where a dragged tab or file will
@@ -194,7 +201,7 @@ A neutral grey glass in three tonal steps, carrying a single saturated teal ink.
 
 ### Functional hues
 - **Callouts** (`callout-note`, `callout-important`, `callout-warning`, `callout-caution`; Tip uses
-  Lagoon Teal): GitHub-style alert bars and titles. The same five colours appear in the editor and
+  Lagoon Teal, with a Lagoon Teal Text Light title in Light): GitHub-style alert bars and titles. The same five colours appear in the editor and
   the reading view.
 - **Graph Linked** (`graph-linked`): nodes linked to the active note. Unlinked nodes are neutral
   grey.
@@ -209,9 +216,10 @@ linked". Functional hues signal a specific job (drop here, warning, linked node)
 a 2pt bar. It is never a solid teal slab behind chrome. The exception is the prominent button,
 which uses the system's own tinted style.
 
-**Known gap.** `lagoon-teal-bright` is used for link and tag text in both appearances. On the
-light editor ground its contrast is about 1.8:1. A light-mode text teal (around
-`lagoon-teal-deep` or darker) has not been introduced yet.
+**The Readable Teal Rule.** Teal text and glyphs follow the appearance: `lagoon-teal-bright` in
+Dark, `lagoon-teal-text-light` in Light, so link and tag text reaches at least 4.5:1 in both.
+`lagoon-teal-bright` on a light ground is about 1.8:1, so it appears there only as artwork (the
+logo facet and the split-line glow), never as text.
 
 ## Typography
 
@@ -223,9 +231,9 @@ light editor ground its contrast is about 1.8:1. A light-mode text teal (around
 part of macOS and the note's words carry the personality.
 
 ### Hierarchy
-- **Display** (bold, 34pt): the note title above the body, and H1 in the editor.
-- **Headline** (bold, 26pt): H2 in the editor.
-- **Title** (bold, 22pt): H3 in the editor. Deeper headings are 18pt bold.
+- **Display** (bold, 34pt): the note title above the body, and H1.
+- **Headline** (bold, 26pt): H2.
+- **Title** (bold, 22pt): H3. Deeper headings are 18pt bold.
 - **Body** (regular, 16pt, +3pt line spacing): note text in both editor and reading view, in a
   column up to 780pt wide. Bold is 16pt bold. Sub/superscript and footnote markers are 11pt.
 - **UI** (regular, 13pt): tab titles, commit subjects (12pt), sidebar and palette rows. These use
@@ -238,9 +246,9 @@ part of macOS and the note's words carry the personality.
 **The System Voice Rule.** Use SF Pro and SF Mono through the system font APIs. No bundled or
 brand typefaces. Hierarchy is size and weight, never a second family.
 
-**Known drift.** The reading view (`MarkdownPreviewView.headingFont`) uses 28 / 22 / 22 / 20pt
-for H1 / H2 / H3 / H4+. The editor (`LivePreview.contentFont`) uses 34 / 26 / 22 / 18pt. The editor
-scale is the one recorded above.
+**The One Scale Rule.** The editor and the reading view share one heading scale,
+`VGTheme.headingFont(level:)`: 34 / 26 / 22 / 18pt bold for H1 / H2 / H3 / H4+. The editor's scale
+is the source of truth, so switching between Source and Reading never resizes a heading.
 
 ## Layout
 
@@ -307,8 +315,8 @@ bottom edge on tabs), not as a rounded pill.
 *Quiet until touched.*
 - **Shape:** 32pt square (title bar: 28pt), 6pt radius tint.
 - **Resting:** SF Symbol at 15pt in Muted Ink, no background.
-- **Active:** Lagoon Teal Bright glyph on a Lagoon Teal tint (22% in the ribbon, 18% in the title
-  bar).
+- **Active:** Lagoon Teal Bright glyph (Lagoon Teal Text Light in Light) on a Lagoon Teal tint
+  (22% in the ribbon, 18% in the title bar).
 - Tooltips (`.help`) name every icon-only control.
 
 ### Tabs
@@ -343,9 +351,10 @@ bottom edge on tabs), not as a rounded pill.
 - **Rows:** 8pt × 14pt padding. The label is in Ink, with a right-aligned hint in secondary caption.
 
 ### Chips and tags
-- **Inline tags in notes** (`#evergreen`): Lagoon Teal Bright text on a 22% teal background.
-- **Badges** ("Latest"): 9pt semibold, capsule, 20% teal fill, Lagoon Teal Deep text, 5pt × 1pt
-  padding.
+- **Inline tags in notes** (`#evergreen`): Lagoon Teal Bright text (Lagoon Teal Text Light in
+  Light) on a 22% teal background.
+- **Badges** ("Latest"): 9pt semibold, capsule, 20% teal fill, Lagoon Teal Deep text (Lagoon Teal
+  Text Light in Light), 5pt × 1pt padding.
 
 ### Status bar and history banner
 - **Status bar:** 24pt, Chrome Ground, 1pt top divider, 12pt horizontal padding. Vault state on the
@@ -356,11 +365,11 @@ bottom edge on tabs), not as a rounded pill.
 
 ### Note surface (signature)
 - Title (34pt bold) above the body. Body 16pt, +3pt leading, centred column of up to 780pt.
-- Wiki links: Lagoon Teal Bright, underlined. Blockquotes: a teal bar with muted text. Callouts:
+- Wiki links: Lagoon Teal Bright (Lagoon Teal Text Light in Light), underlined. Blockquotes: a teal bar with muted text. Callouts:
   a coloured bar and title in the callout hue. Code blocks: Code Ground, 14pt mono, a language
   label and syntax colours.
-- Editor modes (Source, Reading, Raw) share the same centred column and 16pt body. Heading sizes
-  currently differ between Source and Reading (see Typography, Known drift).
+- Editor modes (Source, Reading, Raw) share the same centred column, 16pt body and heading scale
+  (see Typography, The One Scale Rule).
 
 ### Wiki-link picker
 - A 360pt-wide popover on Chrome Ground with an 8pt radius and 1pt divider stroke. Below the list
@@ -372,7 +381,8 @@ bottom edge on tabs), not as a rounded pill.
 - **Do** take every colour, size and inset from `VGTheme`. Add new tokens there, with a dark and a
   light value, rather than writing `Color(red:…)` or `NSColor(red:…)` literals in a view.
 - **Do** use Lagoon Teal as a tint (18–30%) or a 2pt bar to mark active, selected, focused or
-  linked. Use Lagoon Teal Bright when teal is the text or glyph colour.
+  linked. When teal is the text or glyph colour, use `VGTheme.textAccent(dark:)`: Lagoon Teal
+  Bright in Dark, Lagoon Teal Text Light in Light.
 - **Do** use system controls (`.borderedProminent`, segmented pickers, toggles, sheets,
   confirmation dialogs, native search fields) and SF Symbols, sized to the 13pt UI and 15pt icon
   scale.

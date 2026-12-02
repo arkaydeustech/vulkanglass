@@ -108,11 +108,17 @@ struct CommitHistoryPopover: View {
 }
 
 struct CommitHistoryRow: View {
+    /// Dark mode keeps `lagoon-teal-deep`; light mode needs the darker text teal to reach 4.5:1.
+    static func latestBadgeText(dark: Bool) -> Color {
+        dark ? VGTheme.accentHover : VGTheme.textAccent(dark: false)
+    }
+
     let commit: GitCommit
     let isLatest: Bool
     let isCheckedOut: Bool
     let select: () -> Void
 
+    @Environment(\.colorScheme) private var colorScheme
     @State private var hovering = false
 
     var body: some View {
@@ -134,7 +140,7 @@ struct CommitHistoryRow: View {
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 1)
                                 .background(Capsule().fill(VGTheme.accent.opacity(0.2)))
-                                .foregroundStyle(VGTheme.accentHover)
+                                .foregroundStyle(Self.latestBadgeText(dark: colorScheme == .dark))
                         }
                     }
                     HStack(spacing: 6) {
@@ -176,7 +182,7 @@ struct HistoryModeBanner: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "clock.arrow.circlepath")
-                .foregroundStyle(VGTheme.textAccent)
+                .foregroundStyle(VGTheme.textAccent(dark: model.dark))
             Text("Read only history mode")
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(VGTheme.textNormal(dark: model.dark))

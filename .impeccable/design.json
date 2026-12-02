@@ -49,6 +49,21 @@
           "#C9FBF2"
         ]
       },
+      "lagoon-teal-text-light": {
+        "role": "primary",
+        "displayName": "Lagoon Teal Text Light",
+        "canonical": "oklch(46.0% 0.078 185.3)",
+        "tonalRamp": [
+          "#030E0D",
+          "#0C2724",
+          "#1A443F",
+          "#0B665E",
+          "#418F86",
+          "#6BB4AB",
+          "#A6DAD3",
+          "#D3F8F2"
+        ]
+      },
       "drop-target-blue": {
         "role": "secondary",
         "displayName": "Drop Target Blue",
@@ -472,7 +487,7 @@
       "name": "Tag and Badge",
       "kind": "chip",
       "refersTo": "chip-latest",
-      "description": "Inline note tag (teal text on 22% teal) and the capsule 'Latest' history badge.",
+      "description": "Inline note tag (teal text on 22% teal) and the capsule 'Latest' history badge. Shown in Dark; in Light both use Lagoon Teal Text Light (#0B665E) text.",
       "html": "<p class=\"ds-note-line\"><span class=\"ds-tag\">#evergreen</span> <span class=\"ds-badge\">Latest</span></p>",
       "css": ".ds-note-line { font-family: -apple-system, system-ui, sans-serif; font-size: 16px; color: #DCDDDE; } .ds-tag { color: #2ED4BF; background: rgba(20,184,166,0.22); } .ds-badge { font-size: 9px; font-weight: 600; padding: 1px 5px; border-radius: 999px; background: rgba(20,184,166,0.20); color: #0D9487; }"
     },
@@ -488,7 +503,7 @@
       "name": "Note Surface",
       "kind": "custom",
       "refersTo": null,
-      "description": "Signature: 34pt bold title over 16pt body in a centred column of up to 780pt; teal wiki links and quote bar.",
+      "description": "Signature: 34pt bold title over 16pt body in a centred column of up to 780pt; teal wiki links (Lagoon Teal Text Light in Light) and quote bar.",
       "html": "<article class=\"ds-note\"><h1>Writing is telepathy</h1><p>From <a href=\"#\">On Writing</a> and <a href=\"#\">Evergreen notes</a>.</p><blockquote>The best writing is rewriting.</blockquote></article>",
       "css": ".ds-note { max-width: 780px; margin: 0 auto; padding: 24px 56px 96px; background: #1E1E1E; color: #DCDDDE; font-family: -apple-system, system-ui, sans-serif; font-size: 16px; line-height: 1.45; } .ds-note h1 { font-size: 34px; font-weight: 700; margin: 0 0 16px; } .ds-note a { color: #2ED4BF; text-decoration: underline; } .ds-note a:hover { color: #14B8A6; } .ds-note a:focus-visible { outline: 2px solid #14B8A6; border-radius: 2px; } .ds-note blockquote { margin: 16px 0; padding-left: 16px; border-left: 2px solid #14B8A6; color: #999999; }"
     }
@@ -515,8 +530,18 @@
         "section": "colors"
       },
       {
+        "name": "The Readable Teal Rule",
+        "body": "Teal text and glyphs follow the appearance: `lagoon-teal-bright` (#2ED4BF) in Dark, `lagoon-teal-text-light` (#0B665E) in Light, so link and tag text reaches at least 4.5:1 in both. `lagoon-teal-bright` on a light ground is about 1.8:1, so it appears there only as artwork (the logo facet and the split-line glow), never as text.",
+        "section": "colors"
+      },
+      {
         "name": "The System Voice Rule",
         "body": "Use SF Pro and SF Mono through the system font APIs. No bundled or brand typefaces. Hierarchy is size and weight, never a second family.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Scale Rule",
+        "body": "The editor and the reading view share one heading scale, `VGTheme.headingFont(level:)`: 34 / 26 / 22 / 18pt bold for H1 / H2 / H3 / H4+. The editor's scale is the source of truth, so switching between Source and Reading never resizes a heading.",
         "section": "typography"
       },
       {
@@ -527,7 +552,7 @@
     ],
     "dos": [
       "Do take every colour, size and inset from `VGTheme`. Add new tokens there, with a dark and a light value, rather than writing `Color(red:…)` or `NSColor(red:…)` literals in a view.",
-      "Do use Lagoon Teal as a tint (18–30%) or a 2pt bar to mark active, selected, focused or linked. Use Lagoon Teal Bright when teal is the text or glyph colour.",
+      "Do use Lagoon Teal as a tint (18–30%) or a 2pt bar to mark active, selected, focused or linked. When teal is the text or glyph colour, use `VGTheme.textAccent(dark:)`: Lagoon Teal Bright in Dark, Lagoon Teal Text Light in Light.",
       "Do use system controls (`.borderedProminent`, segmented pickers, toggles, sheets, confirmation dialogs, native search fields) and SF Symbols, sized to the 13pt UI and 15pt icon scale.",
       "Do keep depth tonal: ribbon, then chrome, then editor ground, with 1pt dividers.",
       "Do keep prose in the centred column of up to 780pt, at 16pt with +3pt leading.",

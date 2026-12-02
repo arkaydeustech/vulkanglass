@@ -729,8 +729,9 @@ enum LivePreview {
         dark ? NSColor(red: 0.863, green: 0.867, blue: 0.871, alpha: 1) : NSColor.textColor
     }
 
-    private static func accentColor() -> NSColor {
-        NSColor(red: 0.18, green: 0.83, blue: 0.75, alpha: 1)
+    /// Link, tag and footnote-reference text: bright teal in dark mode, deep teal in light mode.
+    private static func accentColor(dark: Bool) -> NSColor {
+        VGTheme.textAccentNS(dark: dark)
     }
 
     private static func faintColor(dark: Bool) -> NSColor {
@@ -740,14 +741,7 @@ enum LivePreview {
     private static func contentFont(for kind: Token.Kind) -> NSFont {
         switch kind {
         case .heading(let level):
-            let size: CGFloat
-            switch level {
-            case 1: size = 34
-            case 2: size = 26
-            case 3: size = 22
-            default: size = 18
-            }
-            return .systemFont(ofSize: size, weight: .bold)
+            return VGTheme.headingFont(level: level)
         case .inlineCode, .codeBlock:
             return .monospacedSystemFont(ofSize: 14, weight: .regular)
         case .bold, .boldItalic:
@@ -772,13 +766,13 @@ enum LivePreview {
         case .wikiLink, .markdownLink, .autolink:
             return [
                 .font: contentFont(for: kind),
-                .foregroundColor: accentColor(),
+                .foregroundColor: accentColor(dark: dark),
                 .underlineStyle: NSUnderlineStyle.single.rawValue
             ]
         case .tag:
             return [
                 .font: contentFont(for: kind),
-                .foregroundColor: accentColor(),
+                .foregroundColor: accentColor(dark: dark),
                 .backgroundColor: NSColor(red: 0.08, green: 0.72, blue: 0.65, alpha: 0.22)
             ]
         case .italic:
@@ -817,7 +811,7 @@ enum LivePreview {
             return [
                 .font: contentFont(for: kind),
                 .baselineOffset: 6,
-                .foregroundColor: accentColor()
+                .foregroundColor: accentColor(dark: dark)
             ]
         case .footnoteDef:
             return [

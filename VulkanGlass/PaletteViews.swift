@@ -343,7 +343,7 @@ struct SettingsSheet: View {
                         Task { await model.connectGitHub() }
                     }
                 Text(connectionStatus)
-                    .foregroundStyle(VGTheme.textAccent)
+                    .foregroundStyle(VGTheme.textAccent(dark: model.dark))
                 Text("A personal access token with repo scope is stored in the macOS Keychain and used if GitHub CLI is unavailable or turned off.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -4,9 +4,40 @@ import SwiftUI
 enum VGTheme {
     static let accent = Color(red: 0.08, green: 0.72, blue: 0.65)
     static let accentHover = Color(red: 0.05, green: 0.58, blue: 0.53)
-    static let textAccent = Color(red: 0.18, green: 0.83, blue: 0.75)
+    /// `lagoon-teal-bright` (#2ED4BF) as artwork: the logo's lit facet and the glowing split
+    /// hairline. Text and glyphs use `textAccent(dark:)`, which only matches it in dark mode.
+    static let accentBright = Color(red: 0.18, green: 0.83, blue: 0.75)
+    /// `lagoon-teal-bright` (#2ED4BF): teal text on dark backgrounds (8.9:1 on #1E1E1E).
+    static let textAccentDarkNS = NSColor(red: 0.18, green: 0.83, blue: 0.75, alpha: 1)
+    /// `lagoon-teal-text-light` (#0B665E): teal text on light backgrounds. It reaches 6.8:1 on
+    /// white and stays above 4.5:1 on the light greys and on a 22% tag-pill tint.
+    static let textAccentLightNS = NSColor(red: 11 / 255, green: 102 / 255, blue: 94 / 255, alpha: 1)
     /// Blue that marks where a dragged tab will land.
     static let dropTarget = Color(red: 0.23, green: 0.51, blue: 0.96)
+
+    /// Teal for link, tag and other accent text and glyphs in the given appearance.
+    static func textAccentNS(dark: Bool) -> NSColor {
+        dark ? textAccentDarkNS : textAccentLightNS
+    }
+
+    static func textAccent(dark: Bool) -> Color {
+        Color(nsColor: textAccentNS(dark: dark))
+    }
+
+    /// Heading sizes for H1, H2, H3 and H4 or deeper. The editor's scale is the source of
+    /// truth; the reading view uses the same sizes so switching modes does not resize headings.
+    static func headingFontSize(level: Int) -> CGFloat {
+        switch level {
+        case 1: 34
+        case 2: 26
+        case 3: 22
+        default: 18
+        }
+    }
+
+    static func headingFont(level: Int) -> NSFont {
+        .systemFont(ofSize: headingFontSize(level: level), weight: .bold)
+    }
 
     static func backgroundPrimary(dark: Bool) -> Color {
         dark ? Color(red: 0.118, green: 0.118, blue: 0.118) : Color.white

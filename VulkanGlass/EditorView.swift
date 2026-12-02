@@ -1280,7 +1280,9 @@ final class SourceTextView: NSTextView {
             if case .alert(let kind) = decoration.kind, decoration.collapsed {
                 guard let rect = blockRect(for: decoration.range, layoutManager: layoutManager, textContainer: textContainer),
                       rect.intersects(dirtyRect) else { continue }
-                let color = alertColor(kind, dark: decoration.dark)
+                let color = kind == .tip && !decoration.dark
+                    ? VGTheme.textAccentLightNS
+                    : alertColor(kind, dark: decoration.dark)
                 let attrs: [NSAttributedString.Key: Any] = [
                     .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
                     .foregroundColor: color
