@@ -92,34 +92,69 @@ final class AccentContrastTests: XCTestCase {
         XCTAssertEqual(hex(dark), "#2ED4BF")
     }
 
-    func testOpenReadingViewRecoloursLinksWhenTheAppearanceChanges() throws {
-        let coordinator = UnifiedReadingTextView.Coordinator(onWiki: { _ in }, imageLoader: { _ in nil })
-        let textView = ReadingNSTextView()
-        func configuration(dark: Bool) -> ReadingRenderConfiguration {
-            ReadingRenderConfiguration(
-                blocks: MDBlock.parse(sample),
-                noteTitles: ["note"],
-                baseURL: nil,
-                dark: dark,
-                loadLocalImages: false,
-                loadRemoteImages: false
+    func testOpenSourceNoteRecoloursThroughAppearanceSettings() async throws {
+        try await assertOpenNoteRecolours(in: .source, viewType: SourceTextView.self) { _, storage in
+            try self.textColor(of: "Note", in: storage)
+        }
+    }
+
+    func testOpenReadingNoteRecoloursThroughAppearanceSettings() async throws {
+        try await assertOpenNoteRecolours(in: .preview, viewType: ReadingNSTextView.self) { view, _ in
+            try XCTUnwrap(view.linkTextAttributes?[.foregroundColor] as? NSColor)
+        }
+    }
+
+    func testUnknownReadingWikiLinkIsReadableInLightModeAndKeepsDarkOpacity() throws {
+        let source = "[[Missing|Lost guide]] and [[Existing|Known guide]]"
+        for dark in [false, true] {
+            let reading = ReadingAttributedDocument.make(
+                blocks: MDBlock.parse(source), noteTitles: ["existing"], baseURL: nil, dark: dark
             )
-        }
-        func linkColor() throws -> String {
-            hex(try XCTUnwrap(textView.linkTextAttributes?[.foregroundColor] as? NSColor))
-        }
-        func tagColor() throws -> String {
-            hex(try textColor(of: "#tag", in: try XCTUnwrap(textView.textStorage)))
-        }
+            let missing = try textColor(of: "Lost guide", in: reading)
+            let known = try textColor(of: "Known guide", in: reading)
+            XCTAssertEqual(known.alphaComponent, 1)
+            XCTAssertLessThan(missing.alphaComponent, known.alphaComponent)
+            let url: URL = try attribute(.link, of: "Lost guide", in: reading)
+            XCTAssertEqual(url.scheme, "wiki")
 
-        coordinator.render(configuration(dark: false), in: textView)
-        XCTAssertEqual(try linkColor(), "#0B665E")
-        XCTAssertEqual(try tagColor(), "#0B665E")
+            if dark {
+                XCTAssertEqual(missing.alphaComponent, 0.55, accuracy: 0.001)
+                XCTAssertEqual(hex(missing), "#2ED4BF")
+            } else {
+                for surface in [
+                    VGTheme.backgroundPrimary(dark: false),
+                    VGTheme.backgroundSecondary(dark: false),
+                    VGTheme.backgroundTertiary(dark: false),
+                ].map(NSColor.init) {
+                    let rendered = composite(missing, alpha: missing.alphaComponent, over: surface)
+                    XCTAssertGreaterThanOrEqual(contrast(rendered, surface), 4.5)
+                }
+            }
+        }
+    }
 
-        coordinator.render(configuration(dark: true), in: textView)
-        XCTAssertEqual(try linkColor(), "#2ED4BF")
-        XCTAssertEqual(try tagColor(), "#2ED4BF")
-        coordinator.stop()
+    func testCollapsedSourceTipTitleIsReadableInLightModeAndKeepsDarkColor() throws {
+        let source = "> [!TIP]\n> A tip.\n\nOutside the tip"
+        let storage = NSTextStorage(string: source)
+        for dark in [false, true] {
+            let decoration = try XCTUnwrap(LivePreview.apply(
+                to: storage, caret: storage.length,
+                selection: NSRange(location: storage.length, length: 0), dark: dark
+            ).bars.first)
+            XCTAssertTrue(decoration.collapsed)
+            guard case .alert(let kind) = decoration.kind else {
+                XCTFail("Expected a collapsed Tip alert")
+                return
+            }
+            XCTAssertEqual(kind, .tip)
+            let color = SourceTextView.collapsedAlertTitleColor(kind, dark: decoration.dark)
+            XCTAssertEqual(hex(color), dark ? "#14B8A6" : "#0B665E")
+            if !dark {
+                let page = NSColor(VGTheme.backgroundPrimary(dark: false))
+                let fill = composite(NSColor(VGTheme.accent), alpha: 0.12, over: page)
+                XCTAssertGreaterThanOrEqual(contrast(color, fill), 4.5)
+            }
+        }
     }
 
     func testReadingTipTitleIsReadableInLightModeOnly() {
@@ -141,17 +176,30 @@ final class AccentContrastTests: XCTestCase {
     // MARK: - Heading scale
 
     func testReadingHeadingsMatchTheEditorScale() throws {
-        let source = "# One\n\n## Two\n\n### Three\n\n#### Four\n"
+        let source = """
+        # One
+
+        ## Two [[Guide]] [Website](https://example.com) #topic **Strong** *Slanted* ***Both***
+
+        ### Three
+
+        #### Four
+
+        Body [[Ordinary]] #bodytag
+        """
         let attributed = ReadingAttributedDocument.make(
             blocks: MDBlock.parse(source),
-            noteTitles: [],
+            noteTitles: ["guide", "ordinary"],
             baseURL: nil,
             dark: false
         )
         let storage = NSTextStorage(string: source)
         LivePreview.apply(to: storage, caret: 0, selection: NSRange(location: 0, length: 0), dark: false)
 
-        let expected: [(String, CGFloat)] = [("One", 34), ("Two", 26), ("Three", 22), ("Four", 18)]
+        let expected: [(String, CGFloat)] = [
+            ("One", 34), ("Two", 26), ("Guide", 26), ("Website", 26), ("#topic", 26),
+            ("Strong", 26), ("Slanted", 26), ("Both", 26), ("Three", 22), ("Four", 18),
+        ]
         for (word, size) in expected {
             let readingFont = try font(of: word, in: attributed)
             let editorFont = try font(of: word, in: storage)
@@ -160,9 +208,94 @@ final class AccentContrastTests: XCTestCase {
             XCTAssertTrue(readingFont.fontDescriptor.symbolicTraits.contains(.bold), word)
             XCTAssertTrue(editorFont.fontDescriptor.symbolicTraits.contains(.bold), word)
         }
+        let underline: Int = try attribute(.underlineStyle, of: "Guide", in: storage)
+        let obliqueness: Double = try attribute(.obliqueness, of: "Slanted", in: storage)
+        let tagFill: NSColor = try attribute(.backgroundColor, of: "#topic", in: storage)
+        XCTAssertEqual(underline, NSUnderlineStyle.single.rawValue)
+        XCTAssertGreaterThan(obliqueness, 0)
+        XCTAssertEqual(tagFill.alphaComponent, 0.22, accuracy: 0.001)
+        for word in ["Ordinary", "#bodytag"] {
+            XCTAssertEqual(try font(of: word, in: storage).pointSize, 16)
+        }
+        let guide = (source as NSString).range(of: "Guide")
+        let typing = LivePreview.typingAttributes(at: guide.location + 1, in: source, dark: false)
+        XCTAssertEqual((typing[.font] as? NSFont)?.pointSize, 26)
+    }
+
+    func testMissingTextStopsAttributeLookupWithAnXCTestFailure() throws {
+        let storage = NSAttributedString(string: "Present")
+        let options = XCTExpectedFailure.Options()
+        options.issueMatcher = { $0.compactDescription.contains("Missing text: Absent") }
+        try XCTExpectFailure("Missing text should produce a regular XCTest failure", options: options) {
+            XCTAssertThrowsError(try textColor(of: "Absent", in: storage))
+        }
     }
 
     // MARK: - Helpers
+
+    private func assertOpenNoteRecolours<ViewType: NSTextView>(
+        in mode: EditorMode,
+        viewType: ViewType.Type,
+        linkColor: (ViewType, NSTextStorage) throws -> NSColor
+    ) async throws {
+        var settings = AppSettings.default()
+        settings.appearanceMode = .light
+        let model = AppModel(settings: settings, systemDarkMode: true, bootstrapOnLaunch: false)
+        let path = "/tmp/VulkanGlass-appearance-test.md"
+        model.tabs = [
+            NoteTab(path: path, title: "Appearance", content: sample, originalContent: sample, isStandalone: true)
+        ]
+        model.activeTabID = path
+        model.editorMode = mode
+
+        let frame = NSRect(x: 0, y: 0, width: 600, height: 400)
+        let host = NSHostingView(rootView: NoteEditorView().environment(model))
+        host.frame = frame
+        var originalView: ViewType?
+        let transitions: [(AppearanceMode, Bool, String)] = [
+            (.light, true, "#0B665E"),
+            (.dark, false, "#2ED4BF"),
+            (.inherit, false, "#0B665E"),
+            (.inherit, true, "#2ED4BF"),
+            (.inherit, false, "#0B665E"),
+        ]
+        for (appearance, systemDark, expected) in transitions {
+            model.settings.appearanceMode = appearance
+            model.updateSystemDarkMode(systemDark)
+
+            let deadline = ContinuousClock.now + .seconds(2)
+            repeat {
+                host.layoutSubtreeIfNeeded()
+                if let storage = firstSubview(of: viewType, in: host)?.textStorage,
+                   let index = textIndex(of: "#tag", in: storage),
+                   let color = storage.attribute(.foregroundColor, at: index, effectiveRange: nil) as? NSColor,
+                   hex(color) == expected {
+                    break
+                }
+                try await Task.sleep(for: .milliseconds(10))
+            } while ContinuousClock.now < deadline
+
+            let view = try XCTUnwrap(firstSubview(of: viewType, in: host))
+            if let originalView {
+                XCTAssertIdentical(view, originalView, "Appearance changes must update the open note in place")
+            } else {
+                originalView = view
+            }
+            let storage = try XCTUnwrap(view.textStorage)
+            let transition = "\(mode), \(appearance), system dark = \(systemDark)"
+            XCTAssertEqual(hex(try linkColor(view, storage)), expected, transition)
+            XCTAssertEqual(hex(try textColor(of: "#tag", in: storage)), expected, transition)
+        }
+    }
+
+    private func firstSubview<ViewType: NSView>(of type: ViewType.Type, in root: NSView) -> ViewType? {
+        for child in root.subviews {
+            if let match = child as? ViewType ?? firstSubview(of: type, in: child) {
+                return match
+            }
+        }
+        return nil
+    }
 
     private func reading(dark: Bool) -> NSAttributedString {
         ReadingAttributedDocument.make(
@@ -174,18 +307,23 @@ final class AccentContrastTests: XCTestCase {
     }
 
     private func textColor(of word: String, in text: NSAttributedString) throws -> NSColor {
-        let location = (text.string as NSString).range(of: word).location
-        XCTAssertNotEqual(location, NSNotFound, word)
-        return try XCTUnwrap(
-            text.attribute(.foregroundColor, at: location, effectiveRange: nil) as? NSColor,
-            word
-        )
+        try attribute(.foregroundColor, of: word, in: text)
     }
 
     private func font(of word: String, in text: NSAttributedString) throws -> NSFont {
+        try attribute(.font, of: word, in: text)
+    }
+
+    private func attribute<Value>(
+        _ key: NSAttributedString.Key, of word: String, in text: NSAttributedString
+    ) throws -> Value {
+        let index = try XCTUnwrap(textIndex(of: word, in: text), "Missing text: \(word)")
+        return try XCTUnwrap(text.attribute(key, at: index, effectiveRange: nil) as? Value, word)
+    }
+
+    private func textIndex(of word: String, in text: NSAttributedString) -> Int? {
         let location = (text.string as NSString).range(of: word).location
-        XCTAssertNotEqual(location, NSNotFound, word)
-        return try XCTUnwrap(text.attribute(.font, at: location, effectiveRange: nil) as? NSFont, word)
+        return location < text.length ? location : nil
     }
 
     private func srgb(_ color: NSColor) -> (Double, Double, Double) {

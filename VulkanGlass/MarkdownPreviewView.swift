@@ -1034,9 +1034,11 @@ enum ReadingAttributedDocument {
             case .wiki(let target, let label):
                 value = label
                 attributes[.link] = wikiURL(target)
-                attributes[.foregroundColor] = VGTheme.textAccentNS(dark: dark).withAlphaComponent(
-                    noteTitles.contains(target.lowercased()) ? 1 : 0.55
-                )
+                let knownTarget = noteTitles.contains(target.lowercased())
+                // Keep missing targets dimmed, with enough opacity for 4.5:1 on light surfaces.
+                let missingTargetAlpha: CGFloat = dark ? 0.55 : 0.90
+                attributes[.foregroundColor] = VGTheme.textAccentNS(dark: dark)
+                    .withAlphaComponent(knownTarget ? 1 : missingTargetAlpha)
             case .tag(let tag):
                 value = "#\(tag)"
                 attributes[.foregroundColor] = VGTheme.textAccentNS(dark: dark)

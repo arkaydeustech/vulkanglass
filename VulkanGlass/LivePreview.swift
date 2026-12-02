@@ -8,6 +8,7 @@ enum LivePreview {
         var fullRange: NSRange
         var delimiterRanges: [NSRange]
         var kind: Kind
+        var enclosingHeadingLevel: Int? = nil
 
         enum Kind: Equatable {
             case heading(level: Int)
@@ -203,7 +204,7 @@ enum LivePreview {
 
         let found = suppliedTokens ?? tokens(in: text)
         for token in found {
-            if let attrs = contentAttributes(for: token.kind, dark: dark) {
+            if let attrs = contentAttributes(for: token, dark: dark) {
                 let range: NSRange
                 if case .codeBlock(_, let content) = token.kind, content.length > 0 {
                     range = content
@@ -249,7 +250,7 @@ enum LivePreview {
 
         for token in found {
             let active = token.containsCaret(caret) || NSIntersectionRange(selection, token.fullRange).length > 0
-            let font = contentFont(for: token.kind)
+            let font = contentFont(for: token)
             switch token.kind {
             case .codeBlock(let language, let content):
                 for (index, range) in token.delimiterRanges.enumerated() where range.length > 0 && NSMaxRange(range) <= storage.length {
@@ -373,7 +374,7 @@ enum LivePreview {
     /// so no Markdown source is hidden, collapsed, or replaced by rendered chrome.
     private static func styleRawDelimiters(of tokens: [Token], in storage: NSTextStorage, dark: Bool) {
         for token in tokens {
-            let font = contentFont(for: token.kind)
+            let font = contentFont(for: token)
             let ranges: [NSRange]
             switch token.kind {
             case .tableSeparator, .horizontalRule, .emoji:
@@ -701,7 +702,7 @@ enum LivePreview {
         let enclosing = tokens
             .filter { $0.containsCaret(caret) }
             .min { $0.fullRange.length < $1.fullRange.length }
-        if let enclosing, let attrs = contentAttributes(for: enclosing.kind, dark: dark) {
+        if let enclosing, let attrs = contentAttributes(for: enclosing, dark: dark) {
             var typing = attrs
             if typing[.foregroundColor] == nil {
                 typing[.foregroundColor] = textColor(dark: dark)
@@ -738,91 +739,91 @@ enum LivePreview {
         dark ? NSColor(red: 0.40, green: 0.40, blue: 0.40, alpha: 1) : NSColor(red: 0.60, green: 0.60, blue: 0.60, alpha: 1)
     }
 
-    private static func contentFont(for kind: Token.Kind) -> NSFont {
-        switch kind {
+    private static func contentFont(for token: Token) -> NSFont {
+        switch token.kind {
         case .heading(let level):
             return VGTheme.headingFont(level: level)
         case .inlineCode, .codeBlock:
             return .monospacedSystemFont(ofSize: 14, weight: .regular)
-        case .bold, .boldItalic:
-            return .systemFont(ofSize: 16, weight: .bold)
         case .subscriptText, .superscriptText, .footnoteRef:
             return .systemFont(ofSize: 11)
         default:
-            return .systemFont(ofSize: 16)
+            if let level = token.enclosingHeadingLevel { return VGTheme.headingFont(level: level) }
+            let weight: NSFont.Weight = token.kind == .bold || token.kind == .boldItalic ? .bold : .regular
+            return .systemFont(ofSize: 16, weight: weight)
         }
     }
 
-    private static func contentAttributes(for kind: Token.Kind, dark: Bool) -> [NSAttributedString.Key: Any]? {
-        switch kind {
+    private static func contentAttributes(for token: Token, dark: Bool) -> [NSAttributedString.Key: Any]? {
+        switch token.kind {
         case .list, .taskList, .orderedList, .blockquote, .alert, .tableSeparator,
              .horizontalRule, .htmlComment, .escape, .emoji, .image:
             return nil
         case .codeBlock:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .foregroundColor: textColor(dark: dark)
             ]
         case .wikiLink, .markdownLink, .autolink:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .foregroundColor: accentColor(dark: dark),
                 .underlineStyle: NSUnderlineStyle.single.rawValue
             ]
         case .tag:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .foregroundColor: accentColor(dark: dark),
                 .backgroundColor: NSColor(red: 0.08, green: 0.72, blue: 0.65, alpha: 0.22)
             ]
         case .italic:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .obliqueness: 0.18
             ]
         case .boldItalic:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .obliqueness: 0.18,
                 .foregroundColor: textColor(dark: dark)
             ]
         case .inlineCode:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .backgroundColor: NSColor.gray.withAlphaComponent(0.18),
                 .foregroundColor: textColor(dark: dark)
             ]
         case .strikethrough:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .strikethroughStyle: NSUnderlineStyle.single.rawValue
             ]
         case .underline:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .underlineStyle: NSUnderlineStyle.single.rawValue
             ]
         case .subscriptText:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .baselineOffset: -3
             ]
         case .superscriptText, .footnoteRef:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .baselineOffset: 6,
                 .foregroundColor: accentColor(dark: dark)
             ]
         case .footnoteDef:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .foregroundColor: faintColor(dark: dark)
             ]
         case .tableRow:
             return nil
         case .heading, .bold:
             return [
-                .font: contentFont(for: kind),
+                .font: contentFont(for: token),
                 .foregroundColor: textColor(dark: dark)
             ]
         }
@@ -980,12 +981,14 @@ enum LivePreview {
         if covered(lineRange.location, by: fences) { return [] }
         var tokens: [Token] = []
         var occupied: [NSRange] = []
+        var headingLevel: Int?
         let line = ns.substring(with: lineRange)
 
         if GFM.isHorizontalRule(line) {
             return [Token(fullRange: lineRange, delimiterRanges: [lineRange], kind: .horizontalRule)]
         }
-        if let heading = headingToken(lineRange: lineRange, in: ns) {
+        if let heading = headingToken(lineRange: lineRange, in: ns), case .heading(let level) = heading.kind {
+            headingLevel = level
             tokens.append(heading)
             occupied.append(contentsOf: heading.delimiterRanges)
         } else if let def = footnoteDefToken(lineRange: lineRange, in: ns) {
@@ -1005,7 +1008,9 @@ enum LivePreview {
             occupied.append(contentsOf: quote.delimiterRanges)
         }
 
-        tokens.append(contentsOf: inlineTokens(in: ns, lineRange: lineRange, skipping: occupied + fences))
+        tokens.append(contentsOf: inlineTokens(
+            in: ns, lineRange: lineRange, skipping: occupied + fences, headingLevel: headingLevel
+        ))
         return tokens
     }
 
@@ -1240,13 +1245,17 @@ enum LivePreview {
         return lines
     }
 
-    private static func inlineTokens(in ns: NSString, lineRange: NSRange, skipping: [NSRange]) -> [Token] {
+    private static func inlineTokens(
+        in ns: NSString, lineRange: NSRange, skipping: [NSRange], headingLevel: Int? = nil
+    ) -> [Token] {
         let line = ns.substring(with: lineRange) as NSString
         let text = line as String
         var tokens: [Token] = []
         var occupied = skipping
 
         func add(_ token: Token, occupyFull: Bool = true) {
+            var token = token
+            token.enclosingHeadingLevel = headingLevel
             tokens.append(token)
             occupied.append(occupyFull ? token.fullRange : token.delimiterRanges.first ?? token.fullRange)
             if !occupyFull {

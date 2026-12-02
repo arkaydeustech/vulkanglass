@@ -1575,7 +1575,10 @@ final class LivePreviewTests: XCTestCase {
         )
         XCTAssertFalse(isHidden(storage, at: 0))
         XCTAssertFalse(isHidden(storage, at: 8))
-        XCTAssertEqual((storage.attribute(.font, at: 8, effectiveRange: nil) as? NSFont)?.pointSize, 16)
+        XCTAssertEqual(
+            storage.attribute(.font, at: 8, effectiveRange: nil) as? NSFont,
+            VGTheme.headingFont(level: 1)
+        )
     }
 
     func testTaskListAndBlockquoteDelimitersFollowTheLine() {

@@ -1210,7 +1210,7 @@ final class SourceTextView: NSTextView {
                 NSColor(red: 0.08, green: 0.72, blue: 0.65, alpha: 1).setFill()
                 NSBezierPath(roundedRect: NSRect(x: rect.minX, y: rect.minY, width: 3, height: rect.height), xRadius: 1, yRadius: 1).fill()
             case .alert(let kind):
-                let color = alertColor(kind, dark: decoration.dark)
+                let color = Self.alertColor(kind)
                 color.withAlphaComponent(0.12).setFill()
                 NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8).fill()
                 color.setFill()
@@ -1280,12 +1280,9 @@ final class SourceTextView: NSTextView {
             if case .alert(let kind) = decoration.kind, decoration.collapsed {
                 guard let rect = blockRect(for: decoration.range, layoutManager: layoutManager, textContainer: textContainer),
                       rect.intersects(dirtyRect) else { continue }
-                let color = kind == .tip && !decoration.dark
-                    ? VGTheme.textAccentLightNS
-                    : alertColor(kind, dark: decoration.dark)
                 let attrs: [NSAttributedString.Key: Any] = [
                     .font: NSFont.systemFont(ofSize: 12, weight: .semibold),
-                    .foregroundColor: color
+                    .foregroundColor: Self.collapsedAlertTitleColor(kind, dark: decoration.dark)
                 ]
                 (kind.title as NSString).draw(at: NSPoint(x: rect.minX + 14, y: rect.minY + 6), withAttributes: attrs)
             }
@@ -1575,7 +1572,11 @@ final class SourceTextView: NSTextView {
         )
     }
 
-    private func alertColor(_ kind: GFM.AlertKind, dark: Bool) -> NSColor {
+    static func collapsedAlertTitleColor(_ kind: GFM.AlertKind, dark: Bool) -> NSColor {
+        kind == .tip && !dark ? VGTheme.textAccentLightNS : alertColor(kind)
+    }
+
+    private static func alertColor(_ kind: GFM.AlertKind) -> NSColor {
         switch kind {
         case .note:
             return NSColor(red: 0.35, green: 0.62, blue: 0.95, alpha: 1)
