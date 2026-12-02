@@ -41,7 +41,7 @@ struct RibbonView: View {
         Button(action: run) {
             Image(systemName: symbol)
                 .font(.system(size: 15))
-                .foregroundStyle(active ? VGTheme.textAccent : VGTheme.textMuted(dark: model.dark))
+                .foregroundStyle(active ? VGTheme.textAccent(dark: model.dark) : VGTheme.textMuted(dark: model.dark))
                 .frame(width: 32, height: 32)
                 .background(
                     RoundedRectangle(cornerRadius: 6)

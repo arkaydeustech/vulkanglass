@@ -25,7 +25,7 @@ struct TitleBarIcon: View {
             Image(systemName: symbol)
                 .font(.system(size: VGTheme.titleBarIconFont))
                 .offset(y: Self.opticalOffsets[symbol] ?? 0)
-                .foregroundStyle(active ? VGTheme.textAccent : VGTheme.textMuted(dark: model.dark))
+                .foregroundStyle(active ? VGTheme.textAccent(dark: model.dark) : VGTheme.textMuted(dark: model.dark))
                 .frame(width: VGTheme.titleBarIconSize, height: VGTheme.titleBarIconSize)
                 .background(
                     RoundedRectangle(cornerRadius: 6)
@@ -60,13 +60,13 @@ struct SplitHandle: View {
                 .opacity(glowing ? 0.7 : 0)
                 .animation(.easeInOut(duration: VGTheme.splitGlowDuration), value: glowing)
             Rectangle()
-                .fill(VGTheme.textAccent)
+                .fill(VGTheme.accentBright)
                 .frame(width: across(VGTheme.splitLineWidth), height: along(VGTheme.splitLineWidth))
                 .shadow(color: VGTheme.accent.opacity(glowing ? 1 : 0), radius: 5)
                 .opacity(glowing ? 1 : 0)
                 .animation(.easeInOut(duration: VGTheme.splitGlowDuration), value: glowing)
             Rectangle()
-                .fill(glowing ? VGTheme.textAccent : VGTheme.divider(dark: dark))
+                .fill(glowing ? VGTheme.accentBright : VGTheme.divider(dark: dark))
                 .frame(width: across(VGTheme.splitLineWidth), height: along(VGTheme.splitLineWidth))
                 .animation(.easeInOut(duration: VGTheme.splitGlowDuration), value: glowing)
         }
@@ -348,7 +348,7 @@ struct StatusBarView: View {
                     }
                 }
                 .font(.system(size: 11))
-                .foregroundStyle(model.isReadOnly ? VGTheme.textAccent : VGTheme.textMuted(dark: model.dark))
+                .foregroundStyle(model.isReadOnly ? VGTheme.textAccent(dark: model.dark) : VGTheme.textMuted(dark: model.dark))
             }
             .buttonStyle(.plain)
             .help(model.vault == nil ? "Not a vault" : "Show commit history")

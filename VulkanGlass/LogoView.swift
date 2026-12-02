@@ -26,7 +26,7 @@ struct LogoView: View {
             top.addLine(to: p(32, 28))
             top.addLine(to: p(8, 20))
             top.closeSubpath()
-            context.fill(top, with: .color(VGTheme.textAccent))
+            context.fill(top, with: .color(VGTheme.accentBright))
 
             var right = Path()
             right.move(to: p(32, 28))

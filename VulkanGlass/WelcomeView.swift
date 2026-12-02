@@ -57,7 +57,7 @@ struct WelcomeView: View {
             }
 
             if let busy = model.busyMessage {
-                Text(busy).font(.caption).foregroundStyle(VGTheme.textAccent)
+                Text(busy).font(.caption).foregroundStyle(VGTheme.textAccent(dark: model.dark))
             }
             Spacer()
         }
@@ -128,7 +128,7 @@ struct WelcomeView: View {
         Button(action: run) {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: symbol)
-                    .foregroundStyle(VGTheme.textAccent)
+                    .foregroundStyle(VGTheme.textAccent(dark: model.dark))
                     .frame(width: 18)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 2) {

@@ -295,7 +295,7 @@ struct UnifiedReadingTextView: NSViewRepresentable {
             force: Bool = false
         ) {
             self.textView = textView
-            applyTextViewAttributes(to: textView)
+            applyTextViewAttributes(to: textView, dark: configuration.dark)
             guard force || lastConfiguration != configuration else { return }
 
             if let previous = lastConfiguration, previous.blocks != configuration.blocks {
@@ -372,14 +372,19 @@ struct UnifiedReadingTextView: NSViewRepresentable {
             textView = nil
         }
 
-        private func applyTextViewAttributes(to textView: ReadingNSTextView) {
-            textView.linkTextAttributes = [
-                .foregroundColor: NSColor(VGTheme.textAccent),
-                .underlineStyle: NSUnderlineStyle.single.rawValue,
-                .cursor: NSCursor.pointingHand,
-            ]
+        private func applyTextViewAttributes(to textView: ReadingNSTextView, dark: Bool) {
+            textView.linkTextAttributes = Self.linkTextAttributes(dark: dark)
             textView.selectedTextAttributes = [
                 .backgroundColor: NSColor(VGTheme.accent).withAlphaComponent(0.28)
+            ]
+        }
+
+        /// Link text follows the appearance, so switching Light and Dark recolours open notes.
+        static func linkTextAttributes(dark: Bool) -> [NSAttributedString.Key: Any] {
+            [
+                .foregroundColor: VGTheme.textAccentNS(dark: dark),
+                .underlineStyle: NSUnderlineStyle.single.rawValue,
+                .cursor: NSCursor.pointingHand,
             ]
         }
 
@@ -687,6 +692,7 @@ enum ReadingAttributedDocument {
                 baseURL: baseURL,
                 font: font,
                 color: color ?? textColor,
+                dark: dark,
                 loadLocalImages: loadLocalImages,
                 loadRemoteImages: loadRemoteImages
             ))
@@ -756,6 +762,7 @@ enum ReadingAttributedDocument {
                     baseURL: baseURL,
                     font: font,
                     color: textColor,
+                    dark: dark,
                     loadLocalImages: loadLocalImages,
                     loadRemoteImages: loadRemoteImages
                 ))
@@ -799,17 +806,16 @@ enum ReadingAttributedDocument {
                 result.append(styled)
             case .heading(let level, let source):
                 let start = result.length
-                appendInline(source, font: headingFont(level))
+                appendInline(source, font: VGTheme.headingFont(level: level))
                 result.addAttribute(
                     .readingHeading,
                     value: ReadingHeadingTarget.key(level: level, text: source),
                     range: NSRange(location: start, length: result.length - start)
                 )
             case .alert(let kind, let lines):
-                let color = alertColor(kind)
                 result.append(NSAttributedString(string: "\(kind.title)\n", attributes: [
                     .font: NSFont.systemFont(ofSize: 14, weight: .semibold),
-                    .foregroundColor: color,
+                    .foregroundColor: alertTitleColor(kind, dark: dark),
                 ]))
                 for (index, line) in lines.enumerated() {
                     if index > 0 { result.append(NSAttributedString(string: "\n")) }
@@ -981,6 +987,7 @@ enum ReadingAttributedDocument {
         baseURL: URL?,
         font: NSFont,
         color: NSColor,
+        dark: Bool,
         loadLocalImages: Bool,
         loadRemoteImages: Bool
     ) -> NSAttributedString {
@@ -1027,12 +1034,14 @@ enum ReadingAttributedDocument {
             case .wiki(let target, let label):
                 value = label
                 attributes[.link] = wikiURL(target)
-                attributes[.foregroundColor] = NSColor(VGTheme.textAccent).withAlphaComponent(
-                    noteTitles.contains(target.lowercased()) ? 1 : 0.55
-                )
+                let knownTarget = noteTitles.contains(target.lowercased())
+                // Keep missing targets dimmed, with enough opacity for 4.5:1 on light surfaces.
+                let missingTargetAlpha: CGFloat = dark ? 0.55 : 0.90
+                attributes[.foregroundColor] = VGTheme.textAccentNS(dark: dark)
+                    .withAlphaComponent(knownTarget ? 1 : missingTargetAlpha)
             case .tag(let tag):
                 value = "#\(tag)"
-                attributes[.foregroundColor] = NSColor(VGTheme.textAccent)
+                attributes[.foregroundColor] = VGTheme.textAccentNS(dark: dark)
                 attributes[.backgroundColor] = NSColor(VGTheme.accent).withAlphaComponent(0.22)
             case .link(let label, let rawURL):
                 value = label
@@ -1049,7 +1058,7 @@ enum ReadingAttributedDocument {
             case .footnote(let text):
                 value = text
                 attributes[.font] = NSFont.systemFont(ofSize: 10)
-                attributes[.foregroundColor] = NSColor(VGTheme.textAccent)
+                attributes[.foregroundColor] = VGTheme.textAccentNS(dark: dark)
                 attributes[.baselineOffset] = 4
             case .image(let alt, let rawURL):
                 let resolvedURL = MarkdownResourceResolver.imageURL(
@@ -1169,20 +1178,17 @@ enum ReadingAttributedDocument {
         )
     }
 
-    private static func headingFont(_ level: Int) -> NSFont {
-        switch level {
-        case 1: return .systemFont(ofSize: 28, weight: .bold)
-        case 2, 3: return .systemFont(ofSize: 22, weight: .bold)
-        default: return .systemFont(ofSize: 20, weight: .bold)
-        }
-    }
-
     private static func textAlignment(_ alignment: GFM.Alignment) -> NSTextAlignment {
         switch alignment {
         case .left: return .left
         case .center: return .center
         case .right: return .right
         }
+    }
+
+    /// A Tip title is teal text, so light mode uses the readable text teal; the bar keeps the fill.
+    static func alertTitleColor(_ kind: GFM.AlertKind, dark: Bool) -> NSColor {
+        kind == .tip && !dark ? VGTheme.textAccentLightNS : alertColor(kind)
     }
 
     private static func alertColor(_ kind: GFM.AlertKind) -> NSColor {
